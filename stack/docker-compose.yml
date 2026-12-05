@@ -1,0 +1,111 @@
+services:
+  # ==========================================
+  # MANAGEMENT PORTAL (~45 MiB)
+  # ==========================================
+  portal:
+    build: ./portal
+    container_name: vuln-portal
+    restart: unless-stopped
+    mem_limit: 96m
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - "80:80"
+
+  # ==========================================
+  # ALWAYS-ON CORE (~1.5 GiB Total)
+  # ==========================================
+  dvwa:
+    image: vulnerables/web-dvwa:latest
+    container_name: vuln-dvwa
+    restart: unless-stopped
+    mem_limit: 384m
+    ports:
+      - "8001:80"
+
+  bwapp:
+    image: raesene/bwapp:latest
+    container_name: vuln-bwapp
+    restart: unless-stopped
+    mem_limit: 384m
+    ports:
+      - "8002:80"
+
+  juice-shop:
+    image: bkimminich/juice-shop:latest
+    container_name: vuln-juiceshop
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      - NODE_OPTIONS=--max-old-space-size=384
+    ports:
+      - "8003:3000"
+
+  vampi:
+    image: erev0s/vampi:latest
+    container_name: vuln-vampi
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      - vulnerable=1
+      - tokentime=3600
+    ports:
+      - "8004:5000"
+
+  dvga:
+    image: dolevf/dvga:latest
+    container_name: vuln-dvga
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      - WEB_HOST=0.0.0.0
+    ports:
+      - "8005:5013"
+
+  # ==========================================
+  # ON-DEMAND HEAVY TARGETS (Profile: extra)
+  # ==========================================
+  webgoat:
+    image: webgoat/webgoat:latest
+    container_name: vuln-webgoat
+    profiles: ["extra"]
+    mem_limit: 1200m
+    healthcheck:
+      disable: true
+    environment:
+      - JAVA_TOOL_OPTIONS=-Xmx768m -Xms256m
+      - WEBGOAT_PORT=8080
+      - WEBWOLF_PORT=9090
+    ports:
+      - "8006:8080"
+      - "8007:9090"
+
+  mutillidae-db:
+    image: webpwnized/mutillidae:database
+    container_name: vuln-mutillidae-db
+    profiles: ["extra"]
+    mem_limit: 256m
+    networks:
+      default:
+        aliases:
+          - database
+    environment:
+      - MYSQL_ROOT_PASSWORD=mutillidae
+      - MYSQL_DATABASE=mutillidae
+      - MYSQL_USER=mutillidae
+      - MYSQL_PASSWORD=mutillidae
+
+  mutillidae-www:
+    image: webpwnized/mutillidae:www
+    container_name: vuln-mutillidae-www
+    profiles: ["extra"]
+    depends_on:
+      - mutillidae-db
+    mem_limit: 256m
+    environment:
+      - DB_HOST=database
+      - DB_NAME=mutillidae
+      - DB_USER=mutillidae
+      - DB_PASSWORD=mutillidae
+    ports:
+      - "8008:80"
